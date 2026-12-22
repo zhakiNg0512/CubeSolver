@@ -12,7 +12,7 @@ export const axes: V[] = [
 export type State = Uint8Array;
 export const solved = (n: number) =>
   Uint8Array.from({ length: 6 * n * n }, (_, i) => Math.floor(i / (n * n)));
-export const order = (s: State) => (s.length === 24 ? 2 : 3);
+export const order = (s: State) => Math.sqrt(s.length / 6);
 export const done = (s: State) =>
   s.every((x, i) => x < 6 && x === s[i - (i % (s.length / 6))]);
 export function layout(n: number) {
@@ -35,15 +35,25 @@ export function layout(n: number) {
 }
 export const dot = (a: V, b: V) => a.reduce((t, x, i) => t + x * b[i], 0);
 const cache = new Map<string, number[]>();
+export function parse(token: string) {
+  const m = /^([23]?)([URFDLB])(['2]?)$/.exec(token);
+  if (!m) throw Error("转动记号错误");
+  return {
+    depth: Number(m[1] || 1),
+    face: m[2],
+    turn: m[3] === "2" ? 2 : m[3] ? -1 : 1,
+  };
+}
 export function move(s: State, token: string): State {
-  if (!/^[URFDLB]['2]?$/.test(token)) throw Error("转动记号错误");
   const n = order(s),
     k = n + token;
   if (!cache.has(k)) {
+    const { face, depth, turn } = parse(token);
+    if (depth > Math.floor(n / 2)) throw Error("层数错误");
     const l = layout(n),
-      axis = axes[faces.indexOf(token[0])];
+      axis = axes[faces.indexOf(face)];
     function rot(v: V) {
-      for (let j = 0; j < (token[1] === "2" ? 2 : token[1] ? 3 : 1); j++) {
+      for (let j = 0; j < (turn === -1 ? 3 : turn); j++) {
         const [x, y, z] = v,
           [a, b, c] = axis,
           t = dot(v, axis);
@@ -58,7 +68,7 @@ export function move(s: State, token: string): State {
     cache.set(
       k,
       l.map(({ p, d }, i) =>
-        dot(p, axis) !== n - 1
+        dot(p, axis) !== n + 1 - 2 * depth
           ? i
           : l.findIndex(
               (q) =>
@@ -72,16 +82,22 @@ export function move(s: State, token: string): State {
   return out;
 }
 export const inverse = (m: string) =>
-  m.endsWith("2") ? m : m.length === 1 ? m + "'" : m[0];
+  m.endsWith("2") ? m : m.endsWith("'") ? m.slice(0, -1) : m + "'";
 export function scramble(n: number) {
   let s: State = solved(n),
     last = "";
-  for (let i = 0; i < (n === 2 ? 16 : 25); i++) {
+  for (let i = 0; i < (n === 2 ? 16 : n === 3 ? 25 : n * 12); i++) {
     let f: string;
     do {
       f = faces[Math.floor(Math.random() * 6)];
     } while (f === last);
-    s = move(s, f + ["", "'", "2"][Math.floor(Math.random() * 3)]);
+    const depth = 1 + Math.floor(Math.random() * Math.floor(n / 2));
+    s = move(
+      s,
+      (depth > 1 ? String(depth) : "") +
+        f +
+        ["", "'", "2"][Math.floor(Math.random() * 3)],
+    );
     last = f;
   }
   return s;
@@ -152,21 +168,25 @@ function pieces(s: State, g: number[][], labels: string[]) {
     );
   return { perm, ori };
 }
-function parity(p: number[]) {
+export function parity(p: number[]) {
   return (
     p.reduce((a, x, i) => a + p.slice(i + 1).filter((y) => y < x).length, 0) % 2
   );
 }
 export function validate(s: State) {
-  if (![24, 54].includes(s.length)) throw new Invalid("贴纸数量错误");
+  if (![24, 54, 96, 150, 216].includes(s.length))
+    throw new Invalid("贴纸数量错误");
   const n = order(s),
     idx = (f: number) => Array.from(s.keys()).filter((i) => s[i] === f);
   if (s.some((x) => x >= 6)) throw new Invalid("请先填完所有灰色贴纸", idx(6));
   for (let i = 0; i < 6; i++) {
     if (idx(i).length > n * n) throw new Invalid(names[i] + "色过多", idx(i));
-    if (n === 3 && s[i * 9 + 4] !== i)
-      throw new Invalid("中心颜色不正确", [i * 9 + 4]);
+    if (n % 2 && s[i * n * n + Math.floor((n * n) / 2)] !== i)
+      throw new Invalid("中心颜色不正确", [
+        i * n * n + Math.floor((n * n) / 2),
+      ]);
   }
+  if (n > 3) return projection(s).corners;
   if (n === 2) {
     pieces(s, C2, corners);
     // Relabel colors so the actual DBL corner stays fixed under U/R/F.
@@ -187,4 +207,73 @@ export function validate(s: State) {
   if (parity(c.perm) !== parity(e.perm))
     throw new Invalid("角块与棱块排列奇偶性不一致，请检查是否交换了两块");
   return c;
+}
+
+export function projection(s: State) {
+  const n = order(s),
+    map = Array.from(
+      solved(3),
+      (f, i) =>
+        f * n * n +
+        [0, Math.floor(n / 2), n - 1][Math.floor((i % 9) / 3)] * n +
+        [0, Math.floor(n / 2), n - 1][i % 3],
+    );
+  const small = Uint8Array.from(map, (i) => s[i]);
+  try {
+    const cornerState = pieces(small, C3, corners);
+    if (n % 2) validate(small);
+    else {
+      // Preserve existing pairs when choosing a legal virtual edge for each slot.
+      const used = new Set<number>(),
+        pending: number[] = [];
+      const perm: number[] = [],
+        ori: number[] = [];
+      E.forEach(([a, b], i) => {
+        const str = faces[small[a]] + faces[small[b]];
+        const id = edges.findIndex((e) => e === str || e === str[1] + str[0]);
+        if (id < 0 || used.has(id)) pending.push(i);
+        else {
+          used.add(id);
+          perm[i] = id;
+          ori[i] = Number(edges[id] !== str);
+        }
+      });
+      const free = edges.map((_, i) => i).filter((i) => !used.has(i));
+      pending.forEach((i, j) => {
+        perm[i] = free[j];
+        ori[i] = 0;
+      });
+      const a = pending[0] ?? 0,
+        b = pending[1] ?? (a + 1) % 12;
+      if (parity(perm) !== parity(cornerState.perm))
+        [perm[a], perm[b]] = [perm[b], perm[a]];
+      if (ori.reduce((a, b) => a + b, 0) % 2) ori[a] ^= 1;
+      E.forEach((pair, i) =>
+        pair.forEach(
+          (cell, j) =>
+            (small[cell] = faces.indexOf(edges[perm[i]][ori[i] ^ j])),
+        ),
+      );
+      for (let i = 4; i < 54; i += 9) small[i] = Math.floor(i / 9);
+    }
+    return { small, corners: cornerState };
+  } catch (e) {
+    if (e instanceof Invalid) e.cells = e.cells.map((i) => map[i]);
+    throw e;
+  }
+}
+export function simplify(path: string[]) {
+  const out: string[] = [];
+  for (const m of path) {
+    const key = m.replace(/['2]$/, ""),
+      last = out.at(-1);
+    if (!last || last.replace(/['2]$/, "") !== key) {
+      out.push(m);
+      continue;
+    }
+    out.pop();
+    const count = (parse(last).turn + parse(m).turn + 4) % 4;
+    if (count) out.push(key + ["", "", "2", "'"][count]);
+  }
+  return out;
 }

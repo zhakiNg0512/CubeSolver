@@ -1,4 +1,16 @@
 import "./style.css";
+import "./extra.css";
+import { order, faces, inverse } from "./core/state";
+import {
+  directions,
+  fixed,
+  describe,
+  keepAwake,
+  save,
+  load,
+  paintNet,
+} from "./ui/session";
+import type { Phase } from "./core/reduction";
 import license from "../LICENSE?raw";
 import notices from "../THIRD_PARTY_LICENSES.md?raw";
 import {
@@ -45,23 +57,36 @@ for (const k in icons)
     b.title = b.ariaLabel || b.textContent || "";
     b.insertAdjacentHTML("afterbegin", icon(k));
   }
-let n = 3,
+
+const defaults = colors.slice(),
+  saved = load(),
+  awake = keepAwake();
+if (saved) colors.splice(0, 7, ...saved.colors);
+let phases: Phase[] = saved?.phases ?? [],
+  following = saved?.follow ?? false;
+const sizes = ["two", "three", "four", "five", "six"];
+const custom = () => colors.some((c, i) => c !== defaults[i]);
+let n = saved ? order(saved.playback.state) : 3,
   color = 0,
-  p = new Playback(solved(n)),
+  p = saved?.playback ?? new Playback(solved(n)),
   history: State[] = [],
   bad: number[] = [];
-const view = scene(el("view"), (i) => {
+const view = scene(el("view"), paint);
+function paint(i: number) {
+  if (following) return;
   if (busy() || p.active || p.playing) return;
-  if (n === 3 && i % 9 === 4) {
-    message("三阶中心颜色固定");
+  if (fixed(n, i)) {
+    message("奇数阶正中心颜色固定");
     return;
   }
   if (p.state[i] === color) return;
   const s = p.state.slice();
   s[i] = color;
   edit(s);
-});
-const client = new Client(render, (path, error) => {
+}
+const client = new Client(render, (path, error, groups, cells) => {
+  bad = cells ?? [];
+  phases = groups ?? [];
   if (path) {
     p = new Playback(p.state, path);
     view.home();
@@ -81,11 +106,15 @@ dialog.insertBefore(details, el("close"));
 const direction = document.createElement("small");
 el("counter").after(direction);
 function message(t = "", err = false) {
-  el("msg").textContent = t || "白下 · 蓝前 · 黄上 · 红右";
+  el("msg").textContent =
+    t ||
+    (custom() ? "自定义配色 · 按配色面板握持" : "白下 · 蓝前 · 黄上 · 红右");
   el("msg").classList.toggle("error", err);
 }
 function edit(s: State, save = true) {
   if (save) history.push(p.state);
+  phases = [];
+  following = false;
   p = new Playback(s);
   bad = [];
   message();
@@ -95,13 +124,19 @@ function refresh() {
   view.sync(p.state, bad);
   render();
 }
+let shown: Playback | undefined;
+const note = document.createElement("small");
+note.id = "saveNote";
+document.querySelector(".player")!.append(note);
+const main = document.querySelector("main")!,
+  flat = document.querySelector<HTMLElement>(".flat")!;
 function render() {
   const locked = busy(),
     len = p.path.length;
   document.querySelector("main")!.classList.toggle("replay", len > 0);
   el("status").textContent = "求解器" + client.status;
   el("status").classList.toggle("ready", client.status === "就绪");
-  for (const k of ["two", "three", "shuffle", "undo", "clear", "reset"])
+  for (const k of [...sizes, "settings", "shuffle", "undo", "clear", "reset"])
     el(k).disabled = locked;
   el("undo").disabled = locked || !history.length;
   el("solve").disabled = client.status === "准备中";
@@ -110,8 +145,7 @@ function render() {
     : client.status === "加载失败"
       ? "重新加载"
       : icon("solve") + "开始求解";
-  el("two").classList.toggle("on", n === 2);
-  el("three").classList.toggle("on", n === 3);
+  sizes.forEach((key, i) => el(key).classList.toggle("on", n === i + 2));
   el("count").textContent =
     "已填 " + p.state.filter((x) => x < 6).length + " / " + p.state.length;
   el("palette").innerHTML = colors
@@ -125,7 +159,7 @@ function render() {
         '"><i style="background:' +
         c +
         '"></i>' +
-        names[i] +
+        (custom() ? directions[i] : names[i]) +
         " " +
         (n * n - p.state.filter((x) => x === i).length) +
         "</button>",
@@ -140,14 +174,13 @@ function render() {
   );
   el("counter").textContent = p.index + " / " + len;
   const next = p.path[p.index];
-  direction.textContent = next
-    ? "下一步 · " +
-      "上右前下左后"["URFDLB".indexOf(next[0])] +
-      "面" +
-      (next[1] === "2" ? " 180°" : next[1] ? "逆时针" : "顺时针")
-    : len
-      ? "已复原"
-      : "";
+  direction.textContent = following
+    ? ""
+    : next
+      ? describe(next)
+      : len
+        ? "已复原"
+        : "";
   range.max = String(len);
   range.value = String(p.index);
   range.disabled = !len || locked;
@@ -156,25 +189,55 @@ function render() {
   el("play").innerHTML = icon(p.playing ? "pause" : "play");
   el("play").title = el("play").ariaLabel = p.playing ? "暂停" : "播放";
   const steps = el("steps");
-  steps.innerHTML = len
-    ? p.path
-        .map(
-          (m, i) =>
-            '<button class="' +
-            (i === p.index - 1 ? "blue" : "") +
-            '">' +
-            m +
-            "</button>",
-        )
-        .join("")
-    : "求解后将在这里显示还原公式";
-  Array.from(steps.children).forEach(
-    (b, i) => ((b as HTMLElement).onclick = () => seek(i + 1)),
+
+  const stage = el("phases") as unknown as HTMLSelectElement;
+  const groups = phases.length ? phases : [{ start: 0, name: n + " 阶还原" }];
+  if (shown !== p) {
+    shown = p;
+    steps.textContent = len ? "" : "求解后将在这里显示还原公式";
+    const start = new Set(groups.map((g) => g.start));
+    p.path.forEach((m, i) => {
+      const b = document.createElement("button");
+      b.textContent = m;
+      b.title = "第 " + (i + 1) + " 步 · " + describe(m);
+      if (start.has(i)) b.className = "phase";
+      b.onclick = () => seek(i + 1);
+      steps.append(b);
+    });
+    stage.replaceChildren(
+      ...groups.map(
+        (g) => new Option(g.name + " · " + (g.start + 1), String(g.start)),
+      ),
+    );
+    stage.onchange = () => seek(Number(stage.value));
+  }
+  steps.querySelector(".blue")?.classList.remove("blue");
+  steps.children[p.index - 1]?.classList.add("blue");
+  stage.value = String(
+    groups.filter((g) => g.start <= p.index).at(-1)?.start ?? 0,
   );
+  stage.disabled = locked;
+  stage.parentElement!.hidden = !len;
+  main.classList.toggle("following", following);
+  awake(following);
+  el("guide").hidden = !following;
+  el("follow").textContent = following ? "退出跟做" : "跟做模式";
+  el("follow").disabled = locked;
+  el("instruction").textContent = next
+    ? next + "　" + describe(next)
+    : "全部完成，魔方已复原";
+  el("advance").disabled = !next;
+  el("retreat").disabled = !p.index;
+  view.focus(following ? next : undefined);
+  if (!flat.hidden) paintNet(el("net"), p.state, colors, bad, paint);
+  note.textContent = save(p, phases, colors, following)
+    ? len
+      ? "进度已自动保存到本机"
+      : ""
+    : "浏览器未允许本地保存";
   if (len)
     steps.scrollLeft =
       (steps.children[Math.max(0, p.index - 1)] as HTMLElement).offsetLeft -
-      steps.offsetLeft -
       steps.clientWidth / 2;
 }
 function seek(i: number) {
@@ -197,11 +260,9 @@ function toggle() {
     view.frame(p);
   }
 }
-for (const [k, size] of [
-  ["two", 2],
-  ["three", 3],
-] as const)
+for (const [i, k] of sizes.entries())
   el(k).onclick = () => {
+    const size = i + 2;
     if (n === size) return;
     n = size;
     history = [];
@@ -219,7 +280,7 @@ el("reset").onclick = () => {
   edit(solved(n));
 };
 el("clear").onclick = () =>
-  edit(solved(n).map((x, i) => (n === 3 && i % 9 === 4 ? x : 6)));
+  edit(solved(n).map((x, i) => (fixed(n, i) ? x : 6)));
 el("shuffle").onclick = () => edit(scramble(n));
 el("solve").onclick = () => {
   if (busy()) return client.cancel();
@@ -253,7 +314,13 @@ el("back").onclick = () => step(-1);
 el("play").onclick = toggle;
 range.oninput = () => seek(+range.value);
 window.addEventListener("keydown", (e) => {
-  if (dialog.open || e.target instanceof HTMLSelectElement) return;
+  if (
+    document.querySelector("dialog[open]") ||
+    e.target instanceof HTMLSelectElement ||
+    e.target instanceof HTMLInputElement
+  )
+    return;
+  if (following && e.code === "Space") return;
   if (e.code === "Space" || e.key === "ArrowLeft" || e.key === "ArrowRight") {
     if (!p.path.length) return;
     e.preventDefault();
@@ -262,7 +329,97 @@ window.addEventListener("keydown", (e) => {
     } else step(e.key === "ArrowLeft" ? -1 : 1);
   }
 });
-message();
+const toggleNet = () => {
+  flat.hidden = !flat.hidden;
+  main.classList.toggle("withNet", !flat.hidden);
+  el("netToggle").textContent = flat.hidden ? "展开图" : "收起图";
+  el("netToggle").setAttribute("aria-expanded", String(!flat.hidden));
+  render();
+  if (!flat.hidden) flat.scrollIntoView({ block: "nearest" });
+};
+el("zoomNet").onclick = () => {
+  const enlarged = el("net").classList.toggle("large");
+  el("zoomNet").textContent = enlarged ? "缩小" : "放大";
+  if (enlarged)
+    flat.scrollLeft = flat.scrollWidth * 0.375 - flat.clientWidth / 2;
+};
+el("netToggle").onclick = el("hideNet").onclick = toggleNet;
+el("follow").onclick = () => {
+  p.seek(p.index);
+  following = !following;
+  view.home();
+  refresh();
+  if (following) main.scrollIntoView({ block: "start" });
+};
+el("advance").onclick = () => step(1);
+el("retreat").onclick = () => step(-1);
+const repair = document.querySelector<HTMLDialogElement>("#repair")!;
+function reverse() {
+  const token =
+    el("wrongLayer").value + el("wrongFace").value + el("wrongTurn").value;
+  const undo = inverse(token);
+  el("reverse").textContent =
+    "请拧 " + undo + "　" + describe(undo) + "。恢复后继续原步骤。";
+}
+el("wrongFace").replaceChildren(
+  ...[...faces].map((f, i) => new Option(directions[i] + "面 " + f, f)),
+);
+for (const id of ["wrongFace", "wrongLayer", "wrongTurn"])
+  el(id).onchange = reverse;
+el("mistake").onclick = () => {
+  seek(p.index);
+  el("wrongLayer").replaceChildren(
+    ...Array.from(
+      { length: Math.floor(n / 2) },
+      (_, i) =>
+        new Option(
+          i ? "第 " + (i + 1) + " 层" : "外层",
+          i ? String(i + 1) : "",
+        ),
+    ),
+  );
+  reverse();
+  repair.showModal();
+};
+el("resume").onclick = () => repair.close();
+const scheme = document.querySelector<HTMLDialogElement>("#scheme")!;
+function swatches(palette: string[]) {
+  el("schemeMsg").textContent = "";
+  el("swatches").replaceChildren(
+    ...[...faces].map((f, i) => {
+      const l = document.createElement("label"),
+        input = document.createElement("input");
+      l.textContent = directions[i] + "面 " + f;
+      input.type = "color";
+      input.value = palette[i];
+      l.append(input);
+      return l;
+    }),
+  );
+}
+el("settings").onclick = () => {
+  seek(p.index);
+  swatches(colors);
+  scheme.showModal();
+};
+el("defaults").onclick = () => swatches(defaults);
+el("discard").onclick = () => scheme.close();
+el("apply").onclick = () => {
+  const fresh = Array.from(
+    document.querySelectorAll<HTMLInputElement>("#swatches input"),
+    (b) => b.value,
+  );
+  if (new Set([...fresh, colors[6]]).size !== 7) {
+    el("schemeMsg").textContent = "请勿使用重复颜色或未填贴纸的灰色";
+    return;
+  }
+  colors.splice(0, 6, ...fresh);
+  view.recolor();
+  scheme.close();
+  message();
+  refresh();
+};
+message(saved ? "已恢复上次进度" : "");
 refresh();
 let last = performance.now();
 function animate(now: number) {

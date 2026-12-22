@@ -1,12 +1,18 @@
+import type { Phase } from "../core/reduction";
 import { init, solve } from "../core/solver";
 try {
   init();
   postMessage({ ready: true });
   self.onmessage = ({ data: { id, state } }) => {
     try {
-      postMessage({ id, path: solve(state) });
+      const phases: Phase[] = [];
+      postMessage({ id, path: solve(state, phases), phases });
     } catch (e) {
-      postMessage({ id, error: (e as Error).message });
+      postMessage({
+        id,
+        error: (e as Error).message,
+        cells: (e as { cells?: number[] }).cells,
+      });
     }
   };
 } catch {

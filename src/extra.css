@@ -1,0 +1,366 @@
+[hidden] {
+  display: none !important;
+}
+.switch button {
+  width: 57px;
+  padding: 0;
+}
+#netToggle {
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  height: 40px;
+  color: var(--blue);
+  font-weight: 600;
+}
+#settings {
+  height: 36px;
+  font-size: 13px;
+}
+#help {
+  margin-left: 0;
+}
+.flat {
+  grid-column: 1/-1;
+  padding: 20px;
+}
+.flat h2 button {
+  margin-left: auto;
+  height: 32px;
+}
+#net {
+  margin: 20px auto 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  max-width: 740px;
+}
+#net > div {
+  display: grid;
+  gap: 2px;
+  background: #1c293f;
+  border: 3px solid #1c293f;
+  border-radius: 8px;
+  aspect-ratio: 1;
+  position: relative;
+}
+#net > div:before {
+  content: attr(data-name);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  font-size: 12px;
+  color: var(--muted);
+  left: 0;
+}
+#net > div:nth-child(1):before,
+#net > div:nth-child(3):before,
+#net > div:nth-child(4):before {
+  display: none;
+}
+#net button {
+  transition: none;
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  font: bold 12px Arial;
+  color: white;
+  text-shadow: 0 1px 3px #000;
+}
+#net button:hover,
+#net button.invalid {
+  box-shadow: inset 0 0 0 3px #ff35cd;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  margin: 10px 0;
+}
+.player > .row {
+  margin-top: 0;
+}
+#follow {
+  color: var(--blue);
+  height: 34px;
+  font-weight: bold;
+}
+#phases {
+  margin: 0;
+  max-width: 60%;
+  font-size: 13px;
+}
+#instruction {
+  padding: 16px;
+  background: #edf4ff;
+  color: #1848b8;
+  border-radius: 12px;
+  font-size: clamp(17px, 2vw, 24px);
+  font-weight: bold;
+  text-align: center;
+}
+#advance,
+#retreat {
+  height: 58px;
+  font-size: 17px;
+  flex: 1;
+  padding: 0 5px;
+}
+#advance {
+  flex: 1.6;
+}
+#awake,
+#saveNote {
+  font-size: 12px;
+  color: var(--muted);
+}
+#saveNote {
+  display: block;
+  text-align: center;
+  margin-top: 8px;
+}
+#swatches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+#swatches label {
+  text-align: center;
+}
+#swatches input {
+  display: block;
+  height: 48px;
+}
+dialog .row button,
+dialog .row select {
+  width: auto;
+  flex: 1;
+  padding: 0 7px;
+  margin: 0;
+}
+dialog .row select {
+  min-width: 0;
+  height: 40px;
+}
+#reverse {
+  color: var(--blue);
+  font-weight: bold;
+}
+#steps {
+  position: relative;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+#steps button {
+  flex-shrink: 0;
+}
+#steps button.phase {
+  border-left: 3px solid var(--blue);
+}
+main.following .panel,
+main.following .flat,
+main.following .buttons,
+main.following #netToggle {
+  display: none;
+}
+main.following .player {
+  grid-column: 2;
+  grid-row: 1;
+}
+main.following {
+  grid-template-columns: 1fr minmax(350px, 41%);
+}
+main.following .stage {
+  min-height: 390px;
+}
+.player h2 {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.player h2 small:last-of-type {
+  font-size: 12px;
+}
+@media (min-width: 901px) {
+  main.withNet:not(.following) .stage {
+    grid-area: 1/1;
+    min-height: 345px;
+    height: 42vh;
+  }
+  main.withNet:not(.following) .panel {
+    grid-area: 1/2/3/3;
+    align-self: start;
+    position: sticky;
+    top: 10px;
+  }
+  main.withNet:not(.following) .flat {
+    grid-area: 2/1;
+    padding: 12px 24px;
+  }
+  main.withNet:not(.following) #net {
+    max-width: 530px;
+  }
+}
+@media (max-width: 980px) {
+  .switch {
+    left: 10px;
+    top: 10px;
+  }
+  .switch button {
+    width: 44px;
+    font-size: 13px;
+  }
+  #netToggle {
+    right: 10px;
+    top: 10px;
+    padding: 0 8px;
+    height: 36px;
+  }
+  .hint {
+    bottom: 8px;
+  }
+}
+@media (max-width: 720px) {
+  nav {
+    gap: 5px;
+  }
+  #settings {
+    padding: 0 6px;
+  }
+  #status {
+    font-size: 10px;
+  }
+  #help {
+    padding: 4px;
+  }
+  strong {
+    font-size: 15px;
+  }
+  .flat {
+    padding: 10px;
+  }
+  #net {
+    gap: 3px;
+  }
+  #net > div {
+    gap: 1px;
+    border-width: 2px;
+    border-radius: 4px;
+  }
+  #net button {
+    border-radius: 2px;
+    font-size: 10px;
+  }
+  main.following {
+    grid-template-columns: 1fr;
+  }
+  main.following .player {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  main.following .stage {
+    min-height: 240px;
+    height: 35svh;
+  }
+  .switch button {
+    width: 41px;
+  }
+  #netToggle {
+    font-size: 12px;
+  }
+  main.withNet:not(.following) .panel {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  main.withNet:not(.following) .panel p {
+    display: none;
+  }
+  main.withNet:not(.following) .panel #palette button {
+    height: 46px;
+  }
+  main.withNet:not(.following) .panel #palette i {
+    height: 20px;
+  }
+  main.withNet:not(.following) .flat {
+    overflow-x: auto;
+  }
+  #net[data-size] {
+    min-width: 0;
+  }
+}
+@media (max-width: 360px) {
+  #status {
+    font-size: 0;
+  }
+  #netToggle {
+    padding: 0 5px;
+  }
+  .switch button {
+    width: 39px;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  main.following {
+    grid-template-columns: 1fr 330px;
+  }
+  main.following .stage {
+    min-height: 280px;
+  }
+  main.following .player {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #advance,
+  #retreat {
+    height: 42px;
+    font-size: 14px;
+  }
+  #instruction {
+    padding: 8px;
+  }
+  main.following #steps {
+    height: 36px;
+  }
+  main.withNet:not(.following) .flat {
+    grid-row: 3;
+  }
+  main.withNet:not(.following) .panel {
+    position: static;
+  }
+}
+
+main.following .switch {
+  display: none;
+}
+#net > div:nth-child(1):before,
+#net > div:nth-child(4):before {
+  display: block;
+  left: calc(100% + 8px);
+  bottom: 40%;
+  width: 35px;
+}
+
+.flat {
+  overflow-x: auto;
+}
+.flat h2 {
+  position: sticky;
+  left: 0;
+  gap: 6px;
+}
+.flat h2 button {
+  padding: 0 9px;
+  font-size: 13px;
+}
+.flat h2 #hideNet {
+  margin-left: 0;
+}
+#net.large[data-size] {
+  min-width: 840px;
+}
+#net.large[data-size="2"],
+#net.large[data-size="3"] {
+  min-width: 600px;
+}

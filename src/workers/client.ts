@@ -1,3 +1,4 @@
+import type { Phase } from "../core/reduction";
 import WorkerClass from "./solver.worker?worker&inline";
 import type { State } from "../core/state";
 export class Client {
@@ -7,7 +8,12 @@ export class Client {
   status = "准备中";
   constructor(
     private update: () => void,
-    private finish: (path?: string[], error?: string) => void,
+    private finish: (
+      path?: string[],
+      error?: string,
+      phases?: Phase[],
+      cells?: number[],
+    ) => void,
   ) {
     this.restart();
   }
@@ -37,7 +43,7 @@ export class Client {
       if (data.id !== this.id) return;
       clearTimeout(this.timer);
       this.status = "就绪";
-      this.finish(data.path, data.error);
+      this.finish(data.path, data.error, data.phases, data.cells);
     };
   }
   cancel(message = "已取消求解") {

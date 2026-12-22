@@ -19,20 +19,23 @@
           /></svg
         ><strong>魔方还原助手</strong
         ><span id="status" role="status">准备中</span
-        ><button id="help">使用说明</button>
+        ><button id="settings">配色</button><button id="help">使用说明</button>
       </nav>
     </header>
     <main>
       <section class="stage">
         <div id="view"></div>
         <div class="switch">
-          <button id="two">二阶</button><button id="three">三阶</button>
+          <button id="two">二阶</button><button id="three">三阶</button
+          ><button id="four">四阶</button><button id="five">五阶</button
+          ><button id="six">六阶</button>
         </div>
         <div class="tools">
           <button id="home" aria-label="重置视角"></button
           ><button id="plus" aria-label="放大"></button
           ><button id="minus" aria-label="缩小"></button>
         </div>
+        <button id="netToggle" aria-expanded="false">展开图</button>
         <div class="hint">拖动旋转 · 滚轮或双指缩放</div>
       </section>
       <section class="panel">
@@ -47,7 +50,28 @@
         <button id="shuffle">随机打乱</button>
         <button id="solve" class="blue">开始求解</button>
       </section>
+      <section class="flat" hidden>
+        <h2>
+          展开图 <small>中央为前面 F</small><button id="zoomNet">放大</button
+          ><button id="hideNet">收起</button>
+        </h2>
+        <div id="net"></div>
+      </section>
       <section class="player">
+        <div class="row">
+          <select id="phases" aria-label="跳转阶段"></select
+          ><button id="follow">跟做模式</button>
+        </div>
+        <div id="guide" hidden>
+          <div id="instruction"></div>
+          <div class="row">
+            <button id="retreat">撤回一步</button
+            ><button id="advance" class="blue">已拧好，下一步</button>
+          </div>
+          <div class="row">
+            <button id="mistake">拧错了</button><small id="awake"></small>
+          </div>
+        </div>
         <h2>
           还原步骤 <small id="counter"></small
           ><select id="speed" aria-label="播放速度">
@@ -80,7 +104,7 @@
       <h2>使用说明</h2>
       <p>
         1.
-        选择阶数，按白下、蓝前、黄上、绿后、橙左、红右握持。点击清空，按实物填色。三阶中心固定，二阶也可以从其他握持方向开始。
+        选择阶数，按默认白下、蓝前、黄上、绿后、橙左、红右握持，自定义后按配色面板握持。点击清空，按实物填色。三阶和五阶的正中心固定，二阶也可以从其他握持方向开始。
       </p>
       <p>
         2.
@@ -95,7 +119,43 @@
         分别表示初始视角的上、右、前、下、左、后面。正对该面顺时针转 90°，带 ′
         表示逆时针，2 表示转 180°。
       </p>
+      <p>
+        数字前缀表示从指定面数起只转该层。例如 2R 是从右数第二层顺时针转
+        90°，3U2 是从上数第三层转
+        180°。跟做时只转高亮层，每完成一步再点下一步。拧错时输入实际动作，按逆向提示恢复后再继续。
+      </p>
+      <p>
+        操作进度自动保存在当前浏览器本地，移动文件或清理浏览器数据可能丢失进度。
+      </p>
       <button class="blue" id="close">知道了</button>
+    </dialog>
+
+    <dialog id="scheme">
+      <h2>自定义配色</h2>
+      <p>为每个方向选择不同的颜色。更改会同步到魔方和展开图。</p>
+      <form id="swatches"></form>
+      <p id="schemeMsg"></p>
+      <div class="row">
+        <button id="defaults">恢复默认</button><button id="discard">取消</button
+        ><button id="apply" class="blue">应用</button>
+      </div>
+    </dialog>
+    <dialog id="repair">
+      <h2>撤回拧错的动作</h2>
+      <p>
+        选择刚才实际拧动的层和方向。多次拧错请从最后一次开始，依次反向操作。
+      </p>
+      <div class="row">
+        <select id="wrongFace" aria-label="面"></select
+        ><select id="wrongLayer" aria-label="层"></select
+        ><select id="wrongTurn" aria-label="方向">
+          <option value="">顺时针</option>
+          <option value="'">逆时针</option>
+          <option value="2">180°</option>
+        </select>
+      </div>
+      <p id="reverse"></p>
+      <button class="blue" id="resume">已恢复，继续当前步骤</button>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

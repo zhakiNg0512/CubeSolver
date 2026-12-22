@@ -3,6 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {
   axes,
+  parse,
   faces,
   layout,
   order,
@@ -63,6 +64,7 @@ export function scene(host: HTMLElement, paint: (i: number) => void) {
   let prev: State | undefined;
   function sync(s: State, bad: number[] = []) {
     prev = s;
+    highlighted = undefined;
     const n = order(s);
     group.clear();
     items.length = 0;
@@ -97,23 +99,43 @@ export function scene(host: HTMLElement, paint: (i: number) => void) {
     });
     draw();
   }
+
+  const dim = inks.map((m) => {
+    const copy = m.clone();
+    copy.color.multiplyScalar(0.32);
+    return copy;
+  });
+  let highlighted: string | undefined;
+  function focus(token?: string) {
+    if (token === highlighted) return;
+    highlighted = token;
+    if (!prev) return;
+    const n = order(prev),
+      l = layout(n),
+      spec = token ? parse(token) : null;
+    stickers.forEach((m, i) => {
+      if (m.material === error) return;
+      const muted =
+        spec &&
+        dot(l[i].p, axes[faces.indexOf(spec.face)]) !== n + 1 - 2 * spec.depth;
+      m.material = (muted ? dim : inks)[prev![i]];
+    });
+    draw();
+  }
   function frame(p: Playback) {
     if (prev !== p.state) sync(p.state);
     if (!p.active) return;
     const { token, progress: t } = p.active;
-    const d = axes[faces.indexOf(token[0])];
+    const { face, turn, depth } = parse(token);
+    const d = axes[faces.indexOf(face)];
     const q = new T.Quaternion().setFromAxisAngle(
       new T.Vector3(...d),
-      (-Math.PI / 2) *
-        (token[1] === "2" ? 2 : token[1] ? -1 : 1) *
-        t *
-        t *
-        (3 - 2 * t),
+      (-Math.PI / 2) * turn * t * t * (3 - 2 * t),
     );
     for (const { mesh, p: point, base, q: initial } of items) {
       mesh.position.copy(base);
       mesh.quaternion.copy(initial);
-      if (dot(point, d) === order(p.state) - 1) {
+      if (dot(point, d) === order(p.state) + 1 - 2 * depth) {
         mesh.position.applyQuaternion(q);
         mesh.quaternion.premultiply(q);
       }
@@ -161,6 +183,12 @@ export function scene(host: HTMLElement, paint: (i: number) => void) {
   }).observe(host);
   home();
   return {
+    focus,
+    recolor: () =>
+      inks.forEach((m, i) => {
+        m.color.set(colors[i]);
+        dim[i].color.copy(m.color).multiplyScalar(0.32);
+      }),
     sync,
     frame,
     home,
