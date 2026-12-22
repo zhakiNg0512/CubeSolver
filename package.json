@@ -1,0 +1,21 @@
+{
+  "name": "cube-assistant",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run --reporter=verbose"
+  },
+  "dependencies": {
+    "cubejs": "1.3.2",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.2.0",
+    "vite-plugin-singlefile": "^2.3.0",
+    "vitest": "^4.0.0"
+  }
+}
