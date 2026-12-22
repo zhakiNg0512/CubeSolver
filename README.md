@@ -1,6 +1,6 @@
 # 魔方还原助手 / Cube Assistant
 
-简体中文离线网页，支持二至六阶（第①至④阶段）。双击构建后的 `dist/index.html` 即可使用，需支持 WebGL 2 和 Blob Worker 的现代浏览器。无需服务器，自动在当前浏览器保存最近一次状态、配色和已完成的步骤。切换阶数会替换当前进度，移动文件或清除浏览器数据可能导致进度丢失。
+简体中文离线网页，支持二至六阶（第①至⑥阶段）。双击构建后的 `dist/index.html` 即可使用，需支持 WebGL 2 和 Blob Worker 的现代浏览器。无需服务器，自动在当前浏览器保存最近一次状态、配色和已完成的步骤。切换阶数会替换当前进度，移动文件或清除浏览器数据可能导致进度丢失。
 
 Offline Simplified Chinese solver for 2×2 through 6×6 cubes. Open the built `dist/index.html` directly in a modern browser with WebGL 2 and Blob Worker support. The latest state, palette and step are saved in browser-local storage when available. Switching sizes replaces the current session.
 
@@ -38,3 +38,35 @@ Hold white down and blue in front, with yellow up, green behind, orange left and
 - `tests` 对每阶随机打乱 100 次并回放解法。Tests replay 100 random solves per size.
 
 MIT. See [third-party notices](THIRD_PARTY_LICENSES.md).
+
+## 照片识别 / Photo input
+
+选择阶数。录入整只实物前先点「清空」，然后点「拍照或选择图片」。选择当前面，照着上边方向提示拍摄。上面的上边靠后面，下面的上边靠前面，四个侧面的上边都靠上面。尽量避免反光。可旋转图片，拖动四个蓝点对齐单面四角。每个格子对中心区域进行多点采样，使用本张照片的色彩分组与自定义配色匹配。
+
+虚线格需要重点检查，其他格也可能误判。选方向颜色，点格子修正。点「按修正样本重新识别」可更新同色格。三阶和五阶正中心固定。确认前不会写入逻辑状态，确认后可整面撤销。原图不写入应用进度或上传。系统相机可能保留本地文件。
+
+Capture one face at a time. Align the four corners and correct the proposed labels before applying. Photos are processed locally. Manual entry is always available.
+
+## 原生应用 / Native builds
+
+- Node.js 22.12+ 或 24，先运行 `npm ci`。Windows x64 运行 `npm run windows`，输出 `release/CubeAssistant-Windows-x64.exe`。便携版无需安装。没有证书时为未签名版本。
+- Android 使用 JDK 21、Android SDK Platform 35、Build Tools 34.0.0 和 35.0.0。设置 JAVA_HOME、ANDROID_HOME，接受 SDK 许可。Windows 运行 `npm run android`，Linux/macOS 运行 `npm run android:sync && cd android && bash gradlew assembleDebug`。产物在 android/app/build/outputs/apk/debug/。本地调试签名仅用于测试，和正式签名不能相互覆盖安装。卸载前请留意本地进度。
+- 手机返回键优先关闭弹窗、取消求解或停止播放、退出跟做、收起展开图，最后将应用置于后台。相机通过系统拍照界面调用。建议使用支持 WebGL 2 的近期 Android System WebView。
+- Windows uses Electron portable. Android uses Capacitor with the system camera intent and hardware back handling. Both package the same offline web build.
+
+## GitHub Actions 发布 / Releases
+
+将源码（含 .github、android 和 Gradle wrapper）推送至 GitHub。仓库 Settings → Secrets and variables → Actions 添加以下 Repository secrets。不要提交密钥文件、密码或编码后的密钥。保管好正式签名文件及密码，未来升级需要同一把密钥。
+
+| Secret | 用途 |
+| --- | --- |
+| ANDROID_KEYSTORE_BASE64 | Android 正式签名密钥库文件的 Base64 内容 |
+| ANDROID_STORE_PASSWORD | 密钥库密码 |
+| ANDROID_KEY_ALIAS | 签名别名 |
+| ANDROID_KEY_PASSWORD | 私钥密码 |
+| WINDOWS_CERT_BASE64 | 可选，Windows 代码签名 PFX 的 Base64 内容 |
+| WINDOWS_CERT_PASSWORD | 可选，PFX 密码 |
+
+推送版本标签（如 `v1.0.0`）触发 .github/workflows/release.yml。先测试，再并行构建 Windows 和 Android，验证 APK 签名后统一发布 EXE、APK、单文件 HTML。缺少 Android 签名信息时不发布。不要将真实密钥交给不可信的工作流。
+
+Push a v-prefixed version tag after configuring Android signing secrets. Windows signing is optional. A release is created only after both platform builds succeed.

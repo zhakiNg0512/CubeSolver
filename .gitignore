@@ -3,3 +3,10 @@ dist/
 work/
 outputs/
 *.log
+
+release/
+*.keystore
+*.jks
+*.p12
+*.pfx
+.env*

@@ -1,0 +1,132 @@
+#scan {
+  width: 100%;
+  color: #2157d3;
+  background: #eef4ff;
+  border-color: #dae6ff;
+  margin: 0 0 12px;
+  height: 39px;
+}
+#scanner {
+  width: min(780px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 20px;
+}
+#scanner h2 button {
+  margin-left: auto;
+  width: auto;
+}
+#scanner #side {
+  margin-left: 0;
+}
+#scanner #orientation {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#scanner i {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid #0002;
+}
+#scanner video {
+  max-width: 100%;
+  max-height: 46vh;
+  display: block;
+  margin: auto;
+}
+#scanner small,
+#photoHint {
+  display: block;
+  color: #546682;
+  line-height: 1.65;
+  margin: 8px 0;
+}
+#workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 1fr);
+  gap: 20px;
+}
+#grid {
+  display: block;
+  max-width: 100%;
+  max-height: 54vh;
+  touch-action: none;
+  margin: auto;
+  cursor: crosshair;
+}
+#draft,
+#inks {
+  display: grid;
+  gap: 4px;
+  margin: 10px auto;
+}
+#draft {
+  max-width: 230px;
+  background: #18263c;
+  padding: 4px;
+  border-radius: 10px;
+}
+#draft button {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: white;
+  text-shadow: 0 1px 3px #111;
+  opacity: 1;
+}
+#draft .unsure {
+  outline: 2px dashed #151827;
+  outline-offset: -5px;
+}
+#inks {
+  grid-template-columns: repeat(6, 1fr);
+}
+#inks button {
+  padding: 0;
+  flex-direction: column;
+  gap: 2px;
+  height: 49px;
+  font-size: 11px;
+}
+#inks .chosen {
+  border: 2px solid #265ff4;
+}
+#scanner #learn,
+#scanner #write {
+  width: 100%;
+  margin-top: 6px;
+}
+#scanner p {
+  font-size: 13px;
+  margin: 5px 0;
+  line-height: 1.5;
+}
+@media (max-width: 650px) {
+  #scanner {
+    padding: 12px;
+  }
+  #workspace {
+    display: block;
+  }
+  #grid {
+    max-height: 38vh;
+  }
+  #scanner .row {
+    margin: 6px 0;
+  }
+  #scanner #side {
+    flex: none;
+  }
+  #scanner h2 {
+    font-size: 17px;
+  }
+  #draft {
+    max-width: 190px;
+  }
+}

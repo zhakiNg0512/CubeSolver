@@ -1,0 +1,15 @@
+appId: com.zhaking0512.cubeassistant
+productName: 魔方还原助手
+directories:
+  output: release
+files:
+  - dist/index.html
+  - desktop/main.cjs
+  - LICENSE
+  - THIRD_PARTY_LICENSES.md
+  - "!node_modules/**/*"
+npmRebuild: false
+win:
+  target: portable
+  artifactName: CubeAssistant-Windows-x64.exe
+  icon: desktop/cube.ico

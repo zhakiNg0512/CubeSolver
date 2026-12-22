@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">魔方还原助手</string>
+    <string name="title_activity_main">魔方还原助手</string>
+    <string name="package_name">com.zhaking0512.cubeassistant</string>
+    <string name="custom_url_scheme">com.zhaking0512.cubeassistant</string>
+</resources>

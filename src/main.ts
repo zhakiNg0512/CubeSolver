@@ -1,3 +1,5 @@
+import { photoPanel } from "./ui/photo";
+import { androidBack } from "./ui/platform";
 import "./style.css";
 import "./extra.css";
 import { order, faces, inverse } from "./core/state";
@@ -136,7 +138,15 @@ function render() {
   document.querySelector("main")!.classList.toggle("replay", len > 0);
   el("status").textContent = "求解器" + client.status;
   el("status").classList.toggle("ready", client.status === "就绪");
-  for (const k of [...sizes, "settings", "shuffle", "undo", "clear", "reset"])
+  for (const k of [
+    ...sizes,
+    "scan",
+    "settings",
+    "shuffle",
+    "undo",
+    "clear",
+    "reset",
+  ])
     el(k).disabled = locked;
   el("undo").disabled = locked || !history.length;
   el("solve").disabled = client.status === "准备中";
@@ -435,3 +445,35 @@ function animate(now: number) {
   requestAnimationFrame(animate);
 }
 requestAnimationFrame(animate);
+
+const openPhoto = photoPanel(colors, (face, values) => {
+  const state = p.state.slice();
+  state.set(values, face * n * n);
+  edit(state);
+  message("已填入" + directions[face] + "面，可继续拍下一面或手动修正");
+});
+el("scan").onclick = () => {
+  if (busy()) return;
+  seek(p.index);
+  const blank = p.state.indexOf(6);
+  openPhoto(n, blank < 0 ? 2 : Math.floor(blank / (n * n)));
+};
+androidBack(() => {
+  if (busy()) {
+    client.cancel();
+    return true;
+  }
+  if (p.active || p.playing) {
+    seek(p.index);
+    return true;
+  }
+  if (following) {
+    el("follow").click();
+    return true;
+  }
+  if (!flat.hidden) {
+    toggleNet();
+    return true;
+  }
+  return false;
+});
