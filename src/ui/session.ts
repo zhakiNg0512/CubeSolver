@@ -58,7 +58,13 @@ export function load() {
     playback.seek(data.index);
     return {
       playback,
-      phases: data.phases as Phase[],
+      phases: (data.phases as Phase[]).map(({ name, start }) => ({
+        start,
+        name: name
+          .replace(/^奇偶校正$/, "特殊情况处理")
+          .replace(/^还原中心(?= · |$)/, "还原中心色块")
+          .replace(/^三阶还原$/, "按三阶步骤还原"),
+      })),
       colors: data.colors as string[],
       follow: Boolean(data.follow && data.path.length),
     };

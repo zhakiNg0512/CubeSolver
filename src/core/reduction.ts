@@ -167,7 +167,7 @@ function arrange(perm: number[], o: Orbit) {
         perm[b] === a
           ? perm.findIndex((v, i) => v !== i && i !== a && i !== b)
           : perm[b];
-    if (c < 0) throw Error("奇偶校正失败");
+    if (c < 0) throw Error("特殊情况处理失败");
     path.push(...o.cycles.get(key(a, b, c))!);
     [perm[a], perm[b], perm[c]] = [perm[c], perm[a], perm[b]];
   }
@@ -240,17 +240,17 @@ export function reduceCube(
     if (o.layer && parity(assignment(o, s, target))) {
       const t = o.layer + "R";
       s = move(s, t);
-      append("奇偶校正", [t]);
+      append("特殊情况处理", [t]);
     }
   let center = 0;
   for (const o of groups.slice().sort((a, b) => a.layer - b.layer)) {
     append(
       o.layer
         ? "配对棱块 · 第 " + o.layer + " 层"
-        : "还原中心 · 第 " + ++center + " 组",
+        : "还原中心色块 · 第 " + ++center + " 组",
       arrange(assignment(o, s, target), o),
     );
   }
-  append("三阶还原", solve3(small));
+  append("按三阶步骤还原", solve3(small));
   return path;
 }
