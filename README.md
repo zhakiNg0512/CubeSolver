@@ -1,5 +1,7 @@
 # 魔方还原助手 / Cube Assistant
 
+[下载最新版本](https://github.com/zhakiNg0512/CubeSolver/releases/latest) · [Windows 安全提示和 SHA-256 校验方法](.github/release-notes.md)
+
 简体中文离线网页，支持二至六阶（第①至⑥阶段）。双击构建后的 `dist/index.html` 即可使用，需支持 WebGL 2 和 Blob Worker 的现代浏览器。无需服务器，自动在当前浏览器保存最近一次状态、配色和已完成的步骤。切换阶数会替换当前进度，移动文件或清除浏览器数据可能导致进度丢失。
 
 Offline Simplified Chinese solver for 2×2 through 6×6 cubes. Open the built `dist/index.html` directly in a modern browser with WebGL 2 and Blob Worker support. The latest state, palette and step are saved in browser-local storage when available. Switching sizes replaces the current session.

@@ -113,11 +113,22 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
       - uses: actions/download-artifact@v4
         with:
           path: packages
           merge-multiple: true
+      - name: Generate and verify SHA-256 checksums
+        working-directory: packages
+        run: |
+          sha256sum CubeAssistant-Android.apk CubeAssistant-Windows-x64.exe index.html > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
       - name: Publish all artifacts together
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$RELEASE_TAG" packages/*.exe packages/*.apk packages/index.html --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        run: |
+          gh release create "$RELEASE_TAG" packages/*.exe packages/*.apk packages/index.html packages/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --notes-file .github/release-notes.md --generate-notes
