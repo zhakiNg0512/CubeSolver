@@ -1,4 +1,5 @@
 import { classify, project, sample, type Point, type RGB } from "../core/photo";
+import { detect } from "../core/detect";
 import { faces } from "../core/state";
 import { directions, fixed } from "./session";
 import "./photo.css";
@@ -14,14 +15,14 @@ export function photoPanel(
  <div class="row"><select id="side" aria-label="要拍摄的面"></select><span id="orientation"></span></div>
  <div class="row"><button id="snap">拍照</button><button id="pick">选择图片</button>
  <input hidden type="file" accept="image/*" id="filePick"><input hidden type="file" accept="image/*" capture="environment" id="nativeSnap"></div>
- <div id="photoHint" role="status"></div>
+ <div id="batch" class="row"></div><button id="unify" hidden>六面统一识别与核对</button><div id="photoHint" role="status"></div>
  <video playsinline muted hidden></video>
  <div id="workspace" hidden>
  <div><canvas id="grid"></canvas><div class="row"><button id="rotate">顺时针旋转</button><button id="fit">铺满图片</button></div></div>
  <div><strong>核对识别结果</strong><p>虚线格请重点核对。先选下方颜色再点格子，可把该格设为本张照片的颜色样本。</p>
  <div id="draft"></div><div id="inks"></div>
  <button id="learn">按修正样本重新识别</button>
- <button id="write" class="blue">确认填入这一面</button></div>
+ <button id="keep">暂存并拍下一面</button><button id="write" class="blue">确认填入这一面</button></div>
  </div><small>照片只在本机处理。确认后可用「撤销」还原整面。</small>`;
   document.body.append(dlg);
   const get = (id: string) => dlg.querySelector<HTMLButtonElement>("#" + id)!;
@@ -107,10 +108,12 @@ export function photoPanel(
     const grid = get("draft");
     grid.style.gridTemplateColumns = "repeat(" + n + ",1fr)";
     grid.replaceChildren(
-      ...result.map(({ id, uncertain }, i) => {
+      ...result.map(({ id, uncertain, confidence }, i) => {
         const b = document.createElement("button");
         b.style.backgroundColor = colors[id];
         b.classList.toggle("unsure", uncertain);
+        b.title = "匹配度 " + confidence + "%";
+        if (uncertain) b.textContent = confidence + "%";
         b.ariaLabel =
           "第" +
           (Math.floor(i / n) + 1) +
@@ -124,7 +127,7 @@ export function photoPanel(
         } else if (labels.has(i)) b.textContent = "✓";
         b.onclick = () => {
           labels.set(i, ink);
-          result[i] = { id: ink, uncertain: false };
+          result[i] = { id: ink, uncertain: false, confidence: 100 };
           preview();
         };
         return b;
@@ -179,6 +182,10 @@ export function photoPanel(
       [w - a, h - b],
       [a, h - b],
     ];
+    if (!full) {
+      const found = detect(srcCtx.getImageData(0, 0, w, h));
+      if (found) points = found;
+    }
     space.hidden = false;
     recognize();
   }
@@ -291,6 +298,110 @@ export function photoPanel(
       }
     }
   };
+
+  const batch = new Map<number, { rgb: RGB[]; labels: Map<number, number> }>();
+  function progress() {
+    get("unify").hidden = batch.size !== 6;
+    get("batch").replaceChildren(
+      ...[...faces].map((f, i) => {
+        const b = document.createElement("button");
+        b.textContent = directions[i] + (batch.has(i) ? " ✓" : "");
+        b.classList.toggle("blue", i === side.selectedIndex);
+        b.onclick = () => {
+          side.selectedIndex = i;
+          orientation();
+          stop();
+          space.hidden = true;
+          hint.textContent = "请重新拍摄或选择这一面";
+          progress();
+        };
+        return b;
+      }),
+    );
+  }
+  side.addEventListener("change", progress);
+  get("keep").onclick = () => {
+    if (get("write").disabled) return;
+    batch.set(side.selectedIndex, { rgb: samples, labels: new Map(labels) });
+    space.hidden = true;
+    const missing = [...faces].findIndex((_, i) => !batch.has(i));
+    if (missing >= 0) side.selectedIndex = missing;
+    orientation();
+    progress();
+    hint.textContent =
+      missing < 0
+        ? "六面已齐，请统一识别。点上方面名可重拍"
+        : "已暂存 " + batch.size + " / 6 面，请拍摄下一面";
+  };
+  get("unify").onclick = () => {
+    stop();
+    const all: RGB[] = [],
+      marks = new Map<number, number>();
+    for (let f = 0; f < 6; f++) {
+      const v = batch.get(f)!;
+      v.labels.forEach((c, i) => marks.set(all.length + i, c));
+      all.push(...v.rgb);
+    }
+    const values = classify(all, colors, marks);
+    const review = document.createElement("dialog");
+    review.id = "review";
+    review.innerHTML =
+      '<h2>核对六面</h2><p>选择颜色后点格子修改。数字为匹配度，低匹配请对照实物。</p><div class="row"></div><section></section><p></p><div class="row"><button>返回重拍</button><button class="blue">确认六面</button></div>';
+    dlg.append(review);
+    const [cancel, ok] = review.querySelectorAll("button");
+    const summary = review.querySelectorAll("p")[1];
+    function count() {
+      summary.textContent = [...directions]
+        .map((f, i) => f + values.filter((v) => v.id === i).length)
+        .join(" · ");
+    }
+    for (let i = 0; i < 6; i++) {
+      const b = document.createElement("button");
+      b.innerHTML = swatch(i);
+      b.onclick = () => {
+        ink = i;
+        review
+          .querySelectorAll("button")
+          .forEach((x) => x.classList.toggle("selected", x === b));
+      };
+      review.querySelector(".row")!.append(b);
+    }
+    review.querySelector("button")!.click();
+    for (let f = 0; f < 6; f++) {
+      const face = document.createElement("div");
+      face.style.gridTemplateColumns = "repeat(" + n + ",1fr)";
+      const title = document.createElement("b");
+      title.textContent = directions[f] + "面";
+      title.style.gridColumn = "1/-1";
+      face.append(title);
+      values.slice(f * n * n, (f + 1) * n * n).forEach((v, i) => {
+        const b = document.createElement("button");
+        b.style.background = colors[v.id];
+        b.textContent = v.uncertain ? v.confidence + "%" : "";
+        b.disabled = fixed(n, i);
+        b.onclick = () => {
+          v.id = ink;
+          b.style.background = colors[ink];
+          b.textContent = "✓";
+          count();
+        };
+        face.append(b);
+      });
+      review.querySelector("section")!.append(face);
+    }
+    count();
+    cancel.onclick = () => review.close();
+    ok.onclick = () => {
+      apply(
+        0,
+        values.map((v) => v.id),
+      );
+      review.close();
+      dlg.close();
+    };
+    review.onclose = () => review.remove();
+    review.showModal();
+  };
   get("write").onclick = () => {
     if (space.hidden || result.length !== n * n) return;
     apply(
@@ -301,6 +412,7 @@ export function photoPanel(
   };
   return (size: number, face: number) => {
     n = size;
+    batch.clear();
     ink = 0;
     side.replaceChildren(
       ...[...faces].map(
@@ -308,6 +420,7 @@ export function photoPanel(
       ),
     );
     side.selectedIndex = face;
+    progress();
     orientation();
     space.hidden = true;
     hint.textContent = "选择要填的面，按上边提示拍摄单面正面照。";

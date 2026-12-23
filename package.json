@@ -8,7 +8,8 @@
     "test": "vitest run --reporter=verbose",
     "windows": "npm run build && electron-builder --win portable --x64 --publish never",
     "android:sync": "npm run build && cap sync android",
-    "android": "npm run android:sync && cd android && gradlew.bat :app:assembleDebug"
+    "android": "npm run android:sync && cd android && gradlew.bat :app:assembleDebug",
+    "stress": "vitest run --config stress.config.ts --reporter=verbose"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.11",
@@ -28,7 +29,7 @@
     "vitest": "^4.0.0"
   },
   "main": "desktop/main.cjs",
-  "version": "1.0.0",
+  "version": "1.6.0",
   "author": "zhakiNg0512",
   "description": "二至六阶离线魔方还原助手",
   "license": "MIT"

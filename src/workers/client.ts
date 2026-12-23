@@ -50,9 +50,9 @@ export class Client {
     this.restart();
     this.finish(undefined, message);
   }
-  run(state: State) {
+  run(state: State, shorter = false) {
     this.status = "求解中";
-    this.worker.postMessage({ state, id: ++this.id });
+    this.worker.postMessage({ state, shorter, id: ++this.id });
     this.timer = window.setTimeout(
       () => this.cancel("求解超过 5 秒，已停止，请重试"),
       5000,

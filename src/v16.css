@@ -1,0 +1,296 @@
+nav button,
+#angles,
+.audit button,
+.pace button {
+  font-size: 13px;
+  height: 36px;
+  padding: 0 10px;
+}
+#angles {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+}
+#anglesList {
+  position: absolute;
+  left: 14px;
+  bottom: 55px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 6px;
+  background: white;
+  border-radius: 10px;
+  z-index: 2;
+}
+#arrow {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  background: #123674e8;
+  color: white;
+  border-radius: 20px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    transform: translateX(-50%) scale(1.06);
+  }
+}
+#options label,
+.audit label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+#options label {
+  margin: 14px 0;
+}
+input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+}
+.audit {
+  font-size: 13px;
+  gap: 4px;
+}
+#eraser.on {
+  background: #dce8ff;
+  color: #2050bb;
+}
+#library {
+  width: min(460px, 94vw);
+}
+#library input {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 15px;
+  padding: 10px;
+}
+#library h2 button {
+  width: auto;
+  margin-left: auto;
+  height: 32px;
+}
+#records {
+  max-height: 43vh;
+  overflow: auto;
+}
+#records button:first-child {
+  flex: 4;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  height: auto;
+  min-height: 42px;
+}
+#batch button {
+  padding: 0;
+  font-size: 12px;
+}
+#draft .unsure,
+#review section button {
+  font-size: 10px;
+  color: white;
+  text-shadow: 1px 1px 2px #000;
+}
+#review section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+#review section > div {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+#review section button {
+  height: auto;
+  aspect-ratio: 1;
+  min-width: 0;
+  border-radius: 3px;
+  padding: 0;
+  opacity: 1;
+}
+#review .selected {
+  outline: 2px solid var(--blue);
+}
+#keep,
+#unify {
+  margin: 8px auto;
+  background: #eef5ff;
+  color: #2245ba;
+}
+.night {
+  background: #0c1527;
+  color: #e6edff;
+  --line: #39455d;
+  --muted: #b1bdd1;
+  color-scheme: dark;
+}
+.night
+  :is(
+    nav,
+    header,
+    section,
+    dialog,
+    button:not(.blue),
+    select,
+    .switch,
+    .tools,
+    #anglesList
+  ) {
+  background-color: #1a263b;
+  color: #e6edff;
+}
+.night .stage {
+  background: radial-gradient(#334969, #131e33);
+}
+.night :is(#instruction, #palette .on, .switch .on) {
+  background: #24457c;
+  color: white;
+}
+.night #keep,
+.night #scan,
+.night #unify {
+  background: #264885;
+  color: white;
+}
+@media (max-width: 720px) {
+  nav {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 58px;
+    padding: 6px 0;
+  }
+  nav button {
+    padding: 0 5px;
+  }
+  #status {
+    font-size: 0;
+  }
+  #archive,
+  #prefs {
+    font-size: 12px;
+  }
+  #angles {
+    bottom: 5px;
+    left: 6px;
+    font-size: 11px;
+    padding: 0 5px;
+    height: 27px;
+  }
+  .hint {
+    font-size: 10px;
+  }
+  .audit {
+    margin: 5px 0;
+  }
+  .panel > #scan {
+    margin-bottom: 6px;
+  }
+  .panel #palette button {
+    height: 52px;
+  }
+  .panel #palette i {
+    height: 25px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .pace {
+    margin: 2px 0;
+  }
+  .following .pace {
+    display: none;
+  }
+  .following .stage {
+    min-height: 320px;
+  }
+}
+
+#arrow:after {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border: 2px solid white;
+  border-left-color: transparent;
+  border-radius: 50%;
+  margin-left: 7px;
+  animation: spin 1.4s linear infinite;
+}
+#arrow.reverse:after {
+  animation-direction: reverse;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.night #anglesList {
+  background: #273549;
+}
+#library input {
+  width: auto;
+  flex: 1;
+}
+#review section button:disabled {
+  opacity: 1;
+}
+#review .row button {
+  padding: 0;
+}
+#batch button.blue {
+  color: white;
+}
+.night #batch button.blue {
+  background: #2264ec;
+}
+
+.night #status {
+  color: #cedcf3;
+}
+.night #photoHint {
+  color: #c3d3f3;
+}
+.night #msg.error {
+  color: #ffa5b4;
+}
+#arrow {
+  bottom: 6px;
+  font-size: 13px;
+}
+#arrow:not([hidden]) ~ .hint {
+  display: none;
+}
+.stage:has(#arrow:not([hidden])) .hint {
+  display: none;
+}
+#palette button:disabled {
+  opacity: 0.72;
+}
+.audit button {
+  flex: 1;
+}
+#library .row button {
+  min-width: 70px;
+}
+#library .row input {
+  width: 40%;
+}
+#library .row:first-of-type button {
+  max-width: 108px;
+}
+@media (max-width: 420px) {
+  #status {
+    font-size: 0;
+  }
+  .panel #palette button {
+    min-height: 48px;
+  }
+}

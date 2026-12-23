@@ -19,6 +19,7 @@
           /></svg
         ><strong>魔方还原助手</strong
         ><span id="status" role="status">准备中</span
+        ><button id="archive">进度</button><button id="prefs">设置</button
         ><button id="settings">配色</button><button id="help">使用说明</button>
       </nav>
     </header>
@@ -36,6 +37,9 @@
           ><button id="minus" aria-label="缩小"></button>
         </div>
         <button id="netToggle" aria-expanded="false">展开图</button>
+        <div id="arrow" hidden></div>
+        <div id="anglesList" hidden></div>
+        <button id="angles">视角</button>
         <div class="hint">拖动旋转 · 滚轮或双指缩放</div>
       </section>
       <section class="panel">
@@ -46,6 +50,15 @@
         <div class="actions">
           <button id="undo">撤销</button><button id="clear">清空</button
           ><button id="reset">重置</button>
+        </div>
+        <div class="row audit">
+          <button id="eraser">擦除</button><button id="check">检查魔方</button
+          ><label><input type="checkbox" id="shorter" />更少步数</label>
+        </div>
+        <button id="locate" hidden>定位可疑色块</button>
+        <div class="row" hidden id="remedy">
+          <button id="preview">预览修正</button
+          ><button id="correct">应用修正</button>
         </div>
         <div id="msg" role="status"></div>
         <button id="shuffle">随机打乱</button>
@@ -84,6 +97,19 @@
             <option>4×</option>
           </select>
         </h2>
+        <div class="row pace">
+          <button id="repeat">循环本步</button
+          ><label
+            >间隔
+            <select id="pauseTime">
+              <option value="0">无</option>
+              <option value="500">0.5 秒</option>
+              <option value="1000">1 秒</option>
+              <option value="3000">3 秒</option>
+              <option value="5000">5 秒</option>
+            </select></label
+          >
+        </div>
         <div id="steps"></div>
         <input
           type="range"
@@ -121,8 +147,9 @@
         表示逆时针，2 表示转 180°。
       </p>
       <p>
-        数字前缀表示从指定面数起只转该层。例如 2R 是从右数第二层顺时针转
-        90°，3U2 是从上数第三层转
+        带 w 代表多层一起转，例如 Rw 表示右边两层，3Rw
+        表示右边三层。其他数字前缀表示从指定面数起只转该层。例如 2R
+        是从右数第二层顺时针转 90°，3U2 是从上数第三层转
         180°。跟做时只转高亮层，每完成一步再点下一步。拧错时输入实际动作，按逆向提示恢复后再继续。
       </p>
       <p>
@@ -157,6 +184,23 @@
       </div>
       <p id="reverse"></p>
       <button class="blue" id="resume">已恢复，继续当前步骤</button>
+    </dialog>
+    <dialog id="options">
+      <h2>偏好设置 · 1.6.0</h2>
+      <label><input id="night" type="checkbox" />深色模式</label
+      ><label><input id="lite" type="checkbox" />省电渲染</label
+      ><label><input id="buzz" type="checkbox" />点按震动（设备支持时）</label
+      ><label
+        ><input id="guard" type="checkbox" checked />清空或重置前确认</label
+      ><label><input id="lock" type="checkbox" />锁定拖动视角</label
+      ><label><input id="auto" type="checkbox" />自动正对转动面</label
+      ><label
+        ><input id="voice" type="checkbox" />中文步骤播报（需系统语音）</label
+      >
+      <div class="row">
+        <button id="full">切换全屏</button
+        ><button class="blue" id="dismiss">完成</button>
+      </div>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

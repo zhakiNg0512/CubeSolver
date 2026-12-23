@@ -1,5 +1,6 @@
 import {
   solved,
+  parse,
   faces,
   inverse,
   layout,
@@ -72,6 +73,37 @@ function orbits(n: number) {
       c = cells.indexOf(dest[dest[a]]);
     add(0, b, c, seq);
     add(0, c, b, reverse(seq));
+    // Include reflections as well as rotations, but only when all three pieces stay in this orbit.
+    for (const x of [0, 1, 2])
+      for (const y of [0, 1, 2]) {
+        if (x === y) continue;
+        const z = 3 - x - y;
+        for (let signs = 0; signs < 8; signs++) {
+          const mirror =
+            ((x + 1) % 3 === y ? 0 : 1) ^
+            ((signs & 1) ^ ((signs >> 1) & 1) ^ (signs >> 2));
+          const rotated = seq.map((m) => {
+            const { face, depth } = parse(m),
+              axis = faces.indexOf(face);
+            const f =
+              faces[
+                [x, y, z][axis % 3] +
+                  3 * (Number(axis >= 3) ^ ((signs >> (axis % 3)) & 1))
+              ];
+            const r = m.replace(face, f);
+            return mirror ? inverse(r) : r;
+          });
+          const map = reverse(rotated).reduce<State>(move, ids);
+          const i = cells.findIndex((t) => map[t] !== t);
+          if (i < 0) continue;
+          const j = cells.indexOf(map[cells[i]]),
+            k = cells.indexOf(map[map[cells[i]]]);
+          if (j >= 0 && k >= 0) {
+            add(i, j, k, rotated);
+            add(i, k, j, reverse(rotated));
+          }
+        }
+      }
     for (const [x, y, z] of queue) {
       const path = cycles.get(key(x, y, z))!;
       for (let j = 0; j < maps.length; j++) {
@@ -157,10 +189,57 @@ function assignment(o: Orbit, s: State, target: State) {
   }
   return perm;
 }
-function arrange(perm: number[], o: Orbit) {
+// Reassign interchangeable centers while looking for short cycles that fix three colors at once.
+function improve(o: Orbit, s: State, target: State, variant: number) {
+  const v = s.slice(),
+    path: string[] = [];
+  const ids = o.cells.map((_, i) => (i + variant * 5) % 24);
+  if (!o.layer)
+    for (;;) {
+      let best: number[] | undefined,
+        cost = Infinity;
+      const wrong = ids.filter((i) => v[o.cells[i]] !== target[o.cells[i]]);
+      const fits = (i: number, j: number) =>
+        v[o.cells[i]] === target[o.cells[j]];
+      for (const i of wrong)
+        for (const j of wrong)
+          if (fits(i, j))
+            for (const k of wrong) {
+              if (k === i || !fits(j, k)) continue;
+              const price =
+                o.cycles.get(key(i, j, k))!.length - (fits(k, i) ? 8 : 0);
+              if (price < cost) {
+                cost = price;
+                best = [i, j, k];
+              }
+            }
+      if (!best) break;
+      const [i, j, k] = best,
+        [a, b, c] = best.map((t) => o.cells[t]);
+      path.push(...o.cycles.get(key(i, j, k))!);
+      [v[a], v[b], v[c]] = [v[c], v[a], v[b]];
+    }
+  return simplify([...path, ...arrange(assignment(o, v, target), o, ids)]);
+}
+function arrange(perm: number[], o: Orbit, ids?: number[]) {
   const path: string[] = [];
   for (;;) {
-    const a = perm.findIndex((v, i) => i !== v);
+    let a = perm.findIndex((v, i) => i !== v);
+    if (ids) {
+      let cost = Infinity;
+      for (const i of ids) {
+        const j = perm[i],
+          k = perm[j];
+        if (i === k) continue;
+        const seq = o.cycles.get(key(i, j, k))!;
+        const price =
+          seq.length - (path.length && inverse(seq[0]) === path.at(-1) ? 2 : 0);
+        if (price < cost) {
+          cost = price;
+          a = i;
+        }
+      }
+    }
     if (a < 0) return path;
     const b = perm[a],
       c =
@@ -171,6 +250,39 @@ function arrange(perm: number[], o: Orbit) {
     path.push(...o.cycles.get(key(a, b, c))!);
     [perm[a], perm[b], perm[c]] = [perm[c], perm[a], perm[b]];
   }
+}
+export function combine(path: string[]) {
+  const out: string[] = [];
+  for (const m of simplify(path)) {
+    const prev = out.at(-1);
+    if (prev) {
+      const a = parse(prev),
+        b = parse(m);
+      if (
+        !b.wide &&
+        a.face === b.face &&
+        a.turn === b.turn &&
+        ((a.depth === 1 && b.depth === 2) ||
+          (!a.wide && a.depth === 2 && b.depth === 1) ||
+          (a.wide && a.depth === 2 && b.depth === 3))
+      ) {
+        out.pop();
+        out.push(
+          (a.wide ? "3" : "") +
+            a.face +
+            "w" +
+            (a.turn === 2 ? "2" : a.turn < 0 ? "'" : ""),
+        );
+        continue;
+      }
+    }
+    out.push(m);
+  }
+  return simplify(out);
+}
+export function validateOrbits(s: State) {
+  const n = order(s);
+  if (n >= 4) for (const o of orbits(n)) assignment(o, s, solved(n));
 }
 export type Phase = { name: string; start: number };
 // Search a small neighborhood first so a nearly solved cube does not
@@ -207,6 +319,7 @@ export function reduceCube(
   s: State,
   solve3: (small: State) => string[],
   phases: Phase[],
+  shorter = false,
 ) {
   const n = order(s),
     quick = shortSolution(s, n);
@@ -244,11 +357,16 @@ export function reduceCube(
     }
   let center = 0;
   for (const o of groups.slice().sort((a, b) => a.layer - b.layer)) {
+    let best = combine(arrange(assignment(o, s, target), o));
+    for (let trial = 0; trial < (shorter ? 10 : 1); trial++) {
+      const option = combine(improve(o, s, target, trial));
+      if (option.length < best.length) best = option;
+    }
     append(
       o.layer
         ? "配对棱块 · 第 " + o.layer + " 层"
         : "还原中心色块 · 第 " + ++center + " 组",
-      arrange(assignment(o, s, target), o),
+      best,
     );
   }
   append("按三阶步骤还原", solve3(small));

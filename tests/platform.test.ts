@@ -7,11 +7,11 @@ vi.mock("@capacitor/core", () => ({
 vi.mock("@capacitor/app", () => ({ App: api }));
 test("安卓返回键先关闭对话框、再处理应用状态、最后进入后台", () => {
   const close = vi.fn();
-  const querySelector = vi
+  const querySelectorAll = vi
     .fn()
-    .mockReturnValueOnce({ close })
-    .mockReturnValue(null);
-  vi.stubGlobal("document", { querySelector });
+    .mockReturnValueOnce([{ close }])
+    .mockReturnValue([]);
+  vi.stubGlobal("document", { querySelectorAll });
   try {
     const handle = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);
     androidBack(handle);

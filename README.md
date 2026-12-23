@@ -2,9 +2,18 @@
 
 [下载最新版本](https://github.com/zhakiNg0512/CubeSolver/releases/latest) · [Windows 安全提示和 SHA-256 校验方法](.github/release-notes.md)
 
-简体中文离线网页，支持二至六阶（第①至⑥阶段）。双击构建后的 `dist/index.html` 即可使用，需支持 WebGL 2 和 Blob Worker 的现代浏览器。无需服务器，自动在当前浏览器保存最近一次状态、配色和已完成的步骤。切换阶数会替换当前进度，移动文件或清除浏览器数据可能导致进度丢失。
+简体中文离线网页，支持二至六阶（第①至⑥阶段）。双击构建后的 `dist/index.html` 即可使用，需支持 WebGL 2 和 Blob Worker 的现代浏览器。无需服务器，自动在当前浏览器保存最近一次状态、配色和已完成的步骤。各阶独立保存最近的进度，移动文件或清除浏览器数据可能导致进度丢失。
 
-Offline Simplified Chinese solver for 2×2 through 6×6 cubes. Open the built `dist/index.html` directly in a modern browser with WebGL 2 and Blob Worker support. The latest state, palette and step are saved in browser-local storage when available. Switching sizes replaces the current session.
+Offline Simplified Chinese solver for 2×2 through 6×6 cubes. Open the built `dist/index.html` directly in a modern browser with WebGL 2 and Blob Worker support. The latest state, palette and step are saved in browser-local storage when available. Each size has its own auto-save slot.
+
+## 1.6.0
+
+- 用「擦除」腾出颜色余量，再点「检查魔方」。单次交换或角块轮换建议只说明规则允许，请先预览，对照实物后再应用。支持撤销。
+- 拍照可逐面填入，或连续用「暂存并拍下一面」收集六面，统一识别后再确认。自动四角适合简洁背景，复杂背景请手动拖动。匹配度仅供参考。
+- 四至六阶可选择「更少步数」。Rw 指从右数两层一起转，3Rw 指三层一起转。循环演示会回到本步开始状态。语音需要本机中文语音包。
+- 进度菜单支持另存、恢复、删除、分享 JSON 和整库备份。导入会添加到记录列表，请点击记录恢复。文件包含配色、初始状态和解法，不含原图。
+- 在设置中选择深色模式、省电渲染、触感反馈、全屏或自动视角。手动拖动锁定时会暂停自动切换。
+- Run `npm run stress` for a seeded replay test of 1,000 cases per size.
 
 ## 开发 / Development
 

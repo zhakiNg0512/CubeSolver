@@ -36,19 +36,20 @@ export function layout(n: number) {
 export const dot = (a: V, b: V) => a.reduce((t, x, i) => t + x * b[i], 0);
 const cache = new Map<string, number[]>();
 export function parse(token: string) {
-  const m = /^([23]?)([URFDLB])(['2]?)$/.exec(token);
+  const m = /^([23]?)([URFDLB])(w?)(['2]?)$/.exec(token);
   if (!m) throw Error("转动记号错误");
   return {
-    depth: Number(m[1] || 1),
+    depth: Number(m[1] || (m[3] ? 2 : 1)),
+    wide: !!m[3],
     face: m[2],
-    turn: m[3] === "2" ? 2 : m[3] ? -1 : 1,
+    turn: m[4] === "2" ? 2 : m[4] ? -1 : 1,
   };
 }
 export function move(s: State, token: string): State {
   const n = order(s),
     k = n + token;
   if (!cache.has(k)) {
-    const { face, depth, turn } = parse(token);
+    const { face, depth, turn, wide } = parse(token);
     if (depth > Math.floor(n / 2)) throw Error("层数错误");
     const l = layout(n),
       axis = axes[faces.indexOf(face)];
@@ -68,7 +69,11 @@ export function move(s: State, token: string): State {
     cache.set(
       k,
       l.map(({ p, d }, i) =>
-        dot(p, axis) !== n + 1 - 2 * depth
+        (
+          wide
+            ? dot(p, axis) < n + 1 - 2 * depth
+            : dot(p, axis) !== n + 1 - 2 * depth
+        )
           ? i
           : l.findIndex(
               (q) =>

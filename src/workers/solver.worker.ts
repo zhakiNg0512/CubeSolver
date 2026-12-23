@@ -3,10 +3,10 @@ import { init, solve } from "../core/solver";
 try {
   init();
   postMessage({ ready: true });
-  self.onmessage = ({ data: { id, state } }) => {
+  self.onmessage = ({ data: { id, state, shorter } }) => {
     try {
       const phases: Phase[] = [];
-      postMessage({ id, path: solve(state, phases), phases });
+      postMessage({ id, path: solve(state, phases, shorter), phases });
     } catch (e) {
       postMessage({
         id,

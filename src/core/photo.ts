@@ -89,6 +89,11 @@ export function classify(
     const [a, b] = rank(s);
     return {
       id: labels.get(i) ?? a.i,
+      confidence: Math.round(
+        100 *
+          Math.min(1, Math.max(0, (b.d - a.d) / (b.d + 0.01))) *
+          Math.min(1, Math.max(...s) / 75),
+      ),
       uncertain:
         !labels.has(i) &&
         (b.d - a.d < 0.14 ||

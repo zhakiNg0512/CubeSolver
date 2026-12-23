@@ -117,7 +117,10 @@ export function scene(host: HTMLElement, paint: (i: number) => void) {
       if (m.material === error) return;
       const muted =
         spec &&
-        dot(l[i].p, axes[faces.indexOf(spec.face)]) !== n + 1 - 2 * spec.depth;
+        (spec.wide
+          ? dot(l[i].p, axes[faces.indexOf(spec.face)]) < n + 1 - 2 * spec.depth
+          : dot(l[i].p, axes[faces.indexOf(spec.face)]) !==
+            n + 1 - 2 * spec.depth);
       m.material = (muted ? dim : inks)[prev![i]];
     });
     draw();
@@ -126,7 +129,7 @@ export function scene(host: HTMLElement, paint: (i: number) => void) {
     if (prev !== p.state) sync(p.state);
     if (!p.active) return;
     const { token, progress: t } = p.active;
-    const { face, turn, depth } = parse(token);
+    const { face, turn, depth, wide } = parse(token);
     const d = axes[faces.indexOf(face)];
     const q = new T.Quaternion().setFromAxisAngle(
       new T.Vector3(...d),
@@ -135,7 +138,11 @@ export function scene(host: HTMLElement, paint: (i: number) => void) {
     for (const { mesh, p: point, base, q: initial } of items) {
       mesh.position.copy(base);
       mesh.quaternion.copy(initial);
-      if (dot(point, d) === order(p.state) + 1 - 2 * depth) {
+      if (
+        wide
+          ? dot(point, d) >= order(p.state) + 1 - 2 * depth
+          : dot(point, d) === order(p.state) + 1 - 2 * depth
+      ) {
         mesh.position.applyQuaternion(q);
         mesh.quaternion.premultiply(q);
       }
@@ -171,10 +178,11 @@ export function scene(host: HTMLElement, paint: (i: number) => void) {
       if (i >= 0) paint(i);
     }
   });
+  let maxRatio = 2;
   new ResizeObserver(() => {
     const w = host.clientWidth,
       h = host.clientHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, maxRatio));
     renderer.setSize(w, h);
     cam.aspect = w / h;
     cam.fov = (360 / Math.PI) * Math.atan(0.301 / Math.min(1, cam.aspect));
@@ -183,6 +191,20 @@ export function scene(host: HTMLElement, paint: (i: number) => void) {
   }).observe(host);
   home();
   return {
+    look: (f: number) => {
+      cam.position.set(...axes[f]).multiplyScalar(10.8);
+      cam.position.z += f === 0 ? 0.02 : f === 3 ? -0.02 : 0;
+      controls.update();
+      draw();
+    },
+    lock: (locked: boolean) => {
+      controls.enableRotate = !locked;
+    },
+    quality: (low: boolean) => {
+      maxRatio = low ? 1 : 2;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, maxRatio));
+      draw();
+    },
     focus,
     recolor: () =>
       inks.forEach((m, i) => {

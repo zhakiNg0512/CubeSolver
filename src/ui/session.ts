@@ -7,11 +7,15 @@ export const directions = "上右前下左后";
 export const fixed = (n: number, i: number) =>
   n % 2 === 1 && i % (n * n) === Math.floor((n * n) / 2);
 export function describe(m: string) {
-  const { face, depth, turn } = parse(m);
+  const { face, depth, turn, wide } = parse(m);
   return (
     directions[faces.indexOf(face)] +
     "面" +
-    (depth > 1 ? "第 " + depth + " 层" : "外层") +
+    (wide
+      ? "前 " + depth + " 层一起"
+      : depth > 1
+        ? "第 " + depth + " 层"
+        : "外层") +
     " · " +
     (turn === 2 ? "转 180°" : turn === 1 ? "顺时针 90°" : "逆时针 90°")
   );
