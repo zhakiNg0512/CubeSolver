@@ -1,16 +1,26 @@
 name: Release
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to release
+        required: true
+        type: string
   push:
     tags: ['v*']
 permissions:
   contents: read
 env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
   ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
+      - run: '[[ "$RELEASE_TAG" =~ ^v[0-9][0-9A-Za-z._+-]*$ ]]'
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -28,6 +38,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -36,8 +48,8 @@ jobs:
       - name: Build Windows portable app
         shell: pwsh
         run: |
-          if ($env:GITHUB_REF_NAME -match '^v[0-9]+[.][0-9]+[.][0-9]+$') {
-            npm version ($env:GITHUB_REF_NAME.Substring(1)) --no-git-tag-version --allow-same-version
+          if ($env:RELEASE_TAG -match '^v[0-9]+[.][0-9]+[.][0-9]+$') {
+            npm version ($env:RELEASE_TAG.Substring(1)) --no-git-tag-version --allow-same-version
             if ($LASTEXITCODE) { exit 1 }
           }
           npm run windows
@@ -54,6 +66,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -62,14 +76,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'build-tools;34.0.0'
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "build-tools;34.0.0"'
       - run: npm ci
       - run: npm run android:sync
       - name: Build Android release
         working-directory: android
         run: |
-          export APP_VERSION="${GITHUB_REF_NAME#v}"
+          export APP_VERSION="${RELEASE_TAG#v}"
           export ANDROID_VERSION_CODE=$((GITHUB_RUN_NUMBER+1))
           bash gradlew :app:assembleRelease
       - name: Sign and verify APK
@@ -107,4 +120,4 @@ jobs:
       - name: Publish all artifacts together
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" packages/*.exe packages/*.apk packages/index.html --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        run: gh release create "$RELEASE_TAG" packages/*.exe packages/*.apk packages/index.html --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
